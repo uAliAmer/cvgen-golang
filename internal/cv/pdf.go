@@ -85,7 +85,18 @@ func (c *CV) RenderPDF() ([]byte, error) {
 	}
 	pdf.Ln(3)
 
+	// keepTogether breaks to a new page when less than need mm of space is
+	// left, so a heading is never stranded at the bottom with its body
+	// starting on the next page.
+	_, pageH := pdf.GetPageSize()
+	keepTogether := func(need float64) {
+		if pdf.GetY()+need > pageH-margin {
+			pdf.AddPage()
+		}
+	}
+
 	section := func(title string) {
+		keepTogether(24)
 		pdf.Ln(2)
 		dark()
 		pdf.SetFont("Helvetica", "B", 12)
@@ -135,6 +146,7 @@ func (c *CV) RenderPDF() ([]byte, error) {
 	if len(c.Experience) > 0 {
 		section("Experience")
 		for _, e := range c.Experience {
+			keepTogether(21)
 			heading(e.Company, e.Dates)
 			subheading(joinMeta(e.Title, e.Location))
 			bulletList(e.Bullets)
@@ -145,6 +157,7 @@ func (c *CV) RenderPDF() ([]byte, error) {
 	if len(c.Projects) > 0 {
 		section("Projects")
 		for _, p := range c.Projects {
+			keepTogether(21)
 			heading(p.Name, p.Dates)
 			// meta line: tech (italic) then a clickable, shortened link.
 			pdf.SetX(margin)
@@ -177,6 +190,7 @@ func (c *CV) RenderPDF() ([]byte, error) {
 	if len(c.Education) > 0 {
 		section("Education")
 		for _, e := range c.Education {
+			keepTogether(16)
 			heading(e.School, e.Dates)
 			subheading(joinMeta(e.Degree, e.Location))
 			bulletList(e.Notes)
