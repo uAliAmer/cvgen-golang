@@ -185,6 +185,29 @@ func (c *CV) RenderPDF() ([]byte, error) {
 			bulletList(p.Bullets)
 			pdf.Ln(1.5)
 		}
+		if note := strings.TrimSpace(c.ProjectsNote); note != "" {
+			keepTogether(10)
+			// Any bare domain or URL in the note becomes a clickable link, so
+			// the reader can reach the portfolio from the PDF itself.
+			pdf.SetX(margin)
+			for i, w := range strings.Fields(note) {
+				if i > 0 {
+					gray()
+					pdf.SetFont("Helvetica", "I", 9.5)
+					pdf.CellFormat(pdf.GetStringWidth(" "), 5, " ", "", 0, "L", false, 0, "")
+				}
+				if u := noteLink(w); u != "" {
+					blue()
+					pdf.SetFont("Helvetica", "", 9.5)
+					pdf.CellFormat(pdf.GetStringWidth(t(w)), 5, t(w), "", 0, "L", false, 0, u)
+					continue
+				}
+				gray()
+				pdf.SetFont("Helvetica", "I", 9.5)
+				pdf.CellFormat(pdf.GetStringWidth(t(w)), 5, t(w), "", 0, "L", false, 0, "")
+			}
+			pdf.Ln(5)
+		}
 	}
 
 	if len(c.Education) > 0 {
@@ -219,6 +242,22 @@ func (c *CV) RenderPDF() ([]byte, error) {
 
 // shortenURL strips the scheme, "www.", and trailing slash for display, while
 // the full URL is still used as the clickable target.
+// noteLink returns a URL if the word looks like a link or a bare domain, and
+// "" otherwise. Trailing punctuation is ignored so "see ualiamer.com." works.
+func noteLink(w string) string {
+	w = strings.TrimRight(w, ".,;:)")
+	if strings.Contains(w, "://") {
+		return w
+	}
+	host, _, _ := strings.Cut(w, "/")
+	if i := strings.LastIndex(host, "."); i > 0 && i < len(host)-1 {
+		if tld := host[i+1:]; len(tld) >= 2 && !strings.ContainsAny(tld, "0123456789") {
+			return "https://" + w
+		}
+	}
+	return ""
+}
+
 func shortenURL(u string) string {
 	if i := strings.Index(u, "://"); i >= 0 {
 		u = u[i+3:]

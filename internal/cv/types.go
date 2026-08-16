@@ -23,6 +23,11 @@ type CV struct {
 	Education  []Education       `json:"education"`
 	Skills     map[string]string `json:"skills"`
 
+	// ProjectsNote is an optional closing line for the PROJECTS section, for
+	// pointing at a portfolio that holds the projects which did not fit.
+	// Rendered by the PDF writer only.
+	ProjectsNote string `json:"projects_note,omitempty"`
+
 	// skillsOrder preserves the key order from the source JSON, since Go maps
 	// are unordered but the rendered SKILLS section must be stable.
 	skillsOrder []string
